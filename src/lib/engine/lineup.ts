@@ -267,7 +267,7 @@ export function diffLineup(
     const reason =
       playerOut.availability === "out" && playerOut.unavailableReason
         ? `${playerOut.name} is ${playerOut.unavailableReason}`
-        : `${playerIn.name} projects ${gain.toFixed(1)} more points`;
+        : `${playerIn.name} projects ${Math.abs(gain).toFixed(1)} ${gain < 0 ? "fewer" : "more"} points`;
     changes.push({ playerIn, playerOut, gain, reason });
   }
 
