@@ -488,10 +488,10 @@ Account `/5/login/{initial,register_with_mail,validate_mail,resend_pin,recover_p
   rests on it. `average` is per match *played*; `averageLastFive` is per *round*,
   counting a missed round as zero, so the two diverge exactly when a player loses
   their place. `fitness[]` is points per round in order with a zero for a round not
-  played, which makes `fitness.length` rounds elapsed and
-  `fitness.length - matches` rounds missed. A player who has appeared reports
-  `matches: 0, fitness: []` until they first feature, which is no evidence rather
-  than a zero score.
+  played. **It holds the last five rounds only**, while `matches` counts the whole
+  season. Dividing one by the other works up to round five and is wrong after it:
+  the app once said "played 340% of 5 rounds". A player who has not appeared yet
+  reports `matches: 0, fitness: []`, which is no evidence rather than a zero score.
 - **`/5/match/odds` returns every market, not a result.** `answer.odds[]` is one entry
   per betting market: `{mn: "Match Result" | "Correct Score" | "Total Goals" |
   "Half Time/Full Time" | …, sels: [{ssn, sn, odds: [{c, f, bid, lu}, …]}]}`. The 1X2
