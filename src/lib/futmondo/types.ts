@@ -65,9 +65,9 @@ export interface PlayerStats {
   /** Matches played: the sample size behind `average`. */
   matches: number;
   /**
-   * Points per round in chronological order, zero for a round not played.
-   * `fitness.length` is therefore rounds elapsed, and
-   * `fitness.length - matches` is rounds missed.
+   * Points per round in chronological order, zero for a round not played. Only
+   * the last five rounds, while `matches` counts the whole season. Never divide
+   * one by the other; use `appearanceRate`.
    */
   fitness: number[];
 }

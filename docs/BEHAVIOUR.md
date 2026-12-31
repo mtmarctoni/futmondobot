@@ -46,8 +46,8 @@ The single biggest factor, because a player who does not play scores nothing.
    records whether the player was in the starting XI each round. This
    distinguishes a starter from a player who appears off the bench every week —
    the appearance-share estimate below cannot.
-3. Otherwise the share of rounds they have appeared in, shrunk towards 0.5 —
-   two starts out of two is suggestive, not certain.
+3. Otherwise the share of the last five rounds they have appeared in, shrunk
+   towards 0.5 — two starts out of two is suggestive, not certain.
 4. `0.5` when nothing is known, because that is honest.
 
 Availability then **multiplies** that number rather than replacing it:

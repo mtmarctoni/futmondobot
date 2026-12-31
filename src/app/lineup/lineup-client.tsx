@@ -76,7 +76,8 @@ export function LineupClient({ initial }: { initial: AnalysisReport }) {
                   </span>
                 </span>
                 <span className="shrink-0 tabular-nums text-zinc-300">
-                  +{change.gain.toFixed(1)}
+                  {change.gain < 0 ? "" : "+"}
+                  {change.gain.toFixed(1)}
                 </span>
               </li>
             ))}

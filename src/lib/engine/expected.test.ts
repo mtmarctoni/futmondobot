@@ -3,6 +3,7 @@ import type { PlayerForm, ValueTrend } from "../db/repo";
 import type { PlayerStats } from "../futmondo/types";
 import { classify, classifyAll, DOUBT_MULTIPLIER } from "./availability";
 import {
+  appearanceRate,
   appearances,
   evaluate,
   fixtureFactor,
@@ -252,8 +253,39 @@ describe("appearances", () => {
     expect(appearances(stats({ matches: 3, fitness: [5, 5, 0] }))).toBeNull();
   });
 
+  it("reads a full list as the last five rounds of a longer season", () => {
+    // 17 matches played, but the API lists only the last five rounds.
+    expect(appearances(stats({ matches: 17, fitness: [6, 0, 6, 6, 0] }))).toEqual([6, 6, 6]);
+  });
+
+  it("refuses a full list that shows more matches than were played", () => {
+    expect(appearances(stats({ matches: 3, fitness: [5, 5, 5, 5, 5] }))).toBeNull();
+  });
+
   it("has nothing to say before a round has been played", () => {
     expect(appearances(stats({ matches: 0, fitness: [] }))).toBeNull();
+  });
+});
+
+describe("appearanceRate", () => {
+  it("counts inside the listed rounds, not across the season", () => {
+    expect(appearanceRate(stats({ matches: 17, fitness: [6, 0, 6, 6, 0] }))).toBeCloseTo(0.6, 10);
+  });
+
+  it("is zero for a regular who has not played for five rounds", () => {
+    expect(appearanceRate(stats({ matches: 12, fitness: [0, 0, 0, 0, 0] }))).toBe(0);
+  });
+
+  it("falls back to the match count when a zero may be a real score", () => {
+    expect(appearanceRate(stats({ matches: 3, fitness: [5, 5, 0] }))).toBe(1);
+  });
+
+  it("never goes above one", () => {
+    expect(appearanceRate(stats({ matches: 4, fitness: [5, 0, 0] }))).toBe(1);
+  });
+
+  it("has nothing to say without a list", () => {
+    expect(appearanceRate(stats({ matches: 9, fitness: [] }))).toBeNull();
   });
 });
 
@@ -277,6 +309,12 @@ describe("formFactor", () => {
     expect(hot).toBeLessThanOrEqual(1.25);
     const cold = formFactor(stats({ matches: 4, fitness: [20, 20, 20, 0.1] }));
     expect(cold).toBeGreaterThanOrEqual(0.75);
+  });
+
+  it("compares the last rounds with the whole season, not with the short list", () => {
+    // Five points a match over 17 matches, eight in each of the last three.
+    const f = formFactor(stats({ average: 5, matches: 17, fitness: [6, 5, 8, 8, 8] }));
+    expect(f).toBe(1.25);
   });
 
   it("stays neutral on too thin a sample to tell form from noise", () => {
@@ -350,6 +388,22 @@ describe("evaluate with a live scoring record", () => {
     );
     // One appearance in four rounds is a substitute, not a starter.
     expect(player.startProbability).toBeLessThan(0.5);
+  });
+
+  it("does not call a player a sure starter because the season is long", () => {
+    // The live app said "played 340% of 5 rounds" for a player with 17 matches.
+    const regular = evaluate(
+      { ...BASE, stats: stats({ average: 6, matches: 17, fitness: [6, 0, 6, 6, 0] }) },
+      context(),
+    );
+    expect(regular.notes.join(" ")).toMatch(/played 60% of 5 rounds/);
+    expect(regular.startProbability).toBeLessThan(0.6);
+
+    const dropped = evaluate(
+      { ...BASE, stats: stats({ average: 6, matches: 12, fitness: [0, 0, 0, 0, 0] }) },
+      context(),
+    );
+    expect(dropped.startProbability).toBeLessThan(0.2);
   });
 
   it("still zeroes an injured player however well they were scoring", () => {

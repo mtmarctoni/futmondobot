@@ -55,6 +55,12 @@ const FIXTURE_SWING = 0.2;
 const FORM_WINDOW = 3;
 
 /**
+ * Rounds that Futmondo lists in `fitness`. After round five the older ones drop
+ * off, while `matches` and `average` keep covering the whole season.
+ */
+const FITNESS_WINDOW = 5;
+
+/**
  * How far current form may move points-per-start in either direction. Capped,
  * because one enormous week is mostly luck: a striker who scores twice from
  * three shots has not become a different player.
@@ -96,11 +102,32 @@ export function shrinkPointsPerStart(
  * essentially never finishes on exactly zero. That reading is only used when it
  * agrees with the `matches` count, so a scoring rule that does allow a true
  * zero degrades the form signal rather than corrupting it.
+ *
+ * A short list is the whole season, so the two must be equal. A full list may
+ * miss earlier matches, so it can only prove that it shows too many.
  */
 export function appearances(stats: PlayerStats): number[] | null {
   if (stats.fitness.length === 0) return null;
   const played = stats.fitness.filter((points) => points !== 0);
-  return played.length === stats.matches ? played : null;
+  const agrees =
+    stats.fitness.length < FITNESS_WINDOW
+      ? played.length === stats.matches
+      : played.length <= stats.matches;
+  return agrees ? played : null;
+}
+
+/**
+ * Share of the listed rounds the player appeared in, or null without a list.
+ *
+ * Counted inside the list. `matches / fitness.length` was right for the first
+ * five rounds only: at 17 matches it gave 340%, so every regular counted as a
+ * sure starter, even one who had not played for five rounds.
+ */
+export function appearanceRate(stats: PlayerStats): number | null {
+  const rounds = stats.fitness.length;
+  if (rounds === 0) return null;
+  const played = appearances(stats)?.length ?? stats.matches;
+  return Math.min(1, played / rounds);
 }
 
 /**
@@ -113,7 +140,12 @@ export function formFactor(stats: PlayerStats): number {
   // Two appearances cannot distinguish a run of form from a single good week.
   if (!played || played.length < FORM_WINDOW) return 1;
 
-  const overall = played.reduce((a, b) => a + b, 0) / played.length;
+  // Once the list misses earlier matches, its mean is no season mean: that
+  // would compare the last three appearances with the last five.
+  const overall =
+    played.length === stats.matches
+      ? played.reduce((a, b) => a + b, 0) / played.length
+      : stats.average;
   if (overall <= 0) return 1;
 
   const recent = played.slice(-FORM_WINDOW);
@@ -280,8 +312,7 @@ export function evaluate(
   } else if (stats) {
     observed = observedPointsPerStart(stats, fixture?.home);
     rounds = stats.matches;
-    startRate =
-      stats.fitness.length > 0 ? stats.matches / stats.fitness.length : null;
+    startRate = appearanceRate(stats);
   }
 
   const pointsPerStart = shrinkPointsPerStart(input.role, observed, rounds);

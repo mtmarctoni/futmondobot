@@ -1,7 +1,7 @@
 # FutmondoBot
 
 Plays the boring half of Futmondo for you. It sets your lineup before every
-deadline, blocks clauses on the players rivals could take, and sends the
+deadline, warns you about the players rivals could take, and sends the
 decisions that cost money to Telegram as one-tap buttons.
 
 Built for a **Social** league with **Mixto** scoring and manual clauses, but the
@@ -22,9 +22,9 @@ league's own settings are read from the API rather than hardcoded.
 
 | | |
 |---|---|
-| **Automatic** | Sets the XI before the deadline. Blocks clauses on exposed players. Both are free and reversible, so they run unattended. |
+| **Automatic** | Sets the XI before the deadline. This is free and reversible, so it runs unattended. |
 | **One tap** | Bids, clause payments and sales arrive as Telegram buttons and need a confirmation. These spend budget irreversibly. |
-| **Never automatic** | Changing formation. Futmondo's formation-write payload could not be verified from the client, so a better shape is reported for you to switch by hand rather than guessed at. |
+| **Never automatic** | Changing formation. Futmondo's formation-write payload could not be verified from the client, so a better shape is reported for you to switch by hand rather than guessed at. Blocking clauses: it costs 200 mondos a player a week, so the app only reports who is exposed. |
 
 ## How it decides
 
@@ -51,7 +51,8 @@ Decisions are then comparative, not absolute:
 - A **buy** is only surfaced if it beats the weakest starter it would replace.
 - A **sell** is free if the player never starts, and costed in points if they do.
 - A **steal** is ranked by lineup upgrade per euro of clause price.
-- A **block** is recommended when a rival could actually afford the clause.
+- A player is **exposed** when a rival could actually afford the clause, or when the clause is
+  under his value.
 
 ## The part that needs time to work
 
@@ -131,7 +132,7 @@ Commands: `/today` `/lineup` `/market` `/clauses` `/funds` `/log`.
 
 - **`/api/cron/sync`** three times a day — collects history. This is the one
   that makes the app better over time.
-- **`/api/cron/deadline`** twice a day — sets the lineup, blocks clauses, sends
+- **`/api/cron/deadline`** twice a day — sets the lineup and sends
   the report. Lineup writes only happen within `LINEUP_WINDOW_HOURS` (default
   30) of kickoff, because injuries and probable lineups keep moving and the last
   write before the deadline is the one that counts.
